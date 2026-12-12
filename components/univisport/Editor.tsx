@@ -69,6 +69,8 @@ const Editor: FC<Props> = ({ content, onChange }): JSX.Element => {
         openOnClick: false,
         HTMLAttributes: {
           target: "",
+          // Tiptap mặc định gắn "noopener noreferrer nofollow" cho mọi link.
+          rel: null,
         },
       }),
       Placeholder.configure({

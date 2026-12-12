@@ -3,10 +3,32 @@ const INTERNAL_HOSTNAMES = new Set([
   "www.btacademy.com.vn",
 ]);
 
+// Domain đối tác/cùng hệ thống: link tới đây luôn là dofollow,
+// kể cả trong bài cũ đã lưu kèm rel="nofollow".
+const TRUSTED_EXTERNAL_HOSTNAMES = new Set([
+  "dongphucunivi.com",
+  "www.dongphucunivi.com",
+]);
+
 type EditorLinkAttributes = {
   href: string;
-  target?: string;
-  rel?: string;
+  target: string;
+  rel: string | null;
+};
+
+const getHostname = (href: string): string | null => {
+  try {
+    const url = new URL(href.startsWith("//") ? `https:${href}` : href);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+};
+
+export const isTrustedExternalHref = (href: string): boolean => {
+  const hostname = getHostname(href.trim());
+  return hostname !== null && TRUSTED_EXTERNAL_HOSTNAMES.has(hostname);
 };
 
 export const isInternalHref = (href: string): boolean => {
@@ -71,16 +93,7 @@ const normalizeInternalHref = (href: string): string => {
   }
 };
 
-export const normalizeInternalLinkAttributes = (
-  attributes?: Record<string, string | undefined>
-): void => {
-  if (!attributes?.href || !isInternalHref(attributes.href)) return;
-
-  // Normalize URL: http://www.btacademy.com.vn → https://btacademy.com.vn
-  if (!attributes.href.startsWith("/") && !attributes.href.startsWith("#")) {
-    attributes.href = normalizeInternalHref(attributes.href);
-  }
-
+const stripNofollow = (attributes: Record<string, string | undefined>) => {
   const rel = removeNofollowFromRel(attributes.rel);
   if (rel) {
     attributes.rel = rel;
@@ -89,26 +102,43 @@ export const normalizeInternalLinkAttributes = (
   }
 };
 
+export const normalizeInternalLinkAttributes = (
+  attributes?: Record<string, string | undefined>
+): void => {
+  if (!attributes?.href) return;
+
+  if (isTrustedExternalHref(attributes.href)) {
+    stripNofollow(attributes);
+    return;
+  }
+
+  if (!isInternalHref(attributes.href)) return;
+
+  // Normalize URL: http://www.btacademy.com.vn → https://btacademy.com.vn
+  if (!attributes.href.startsWith("/") && !attributes.href.startsWith("#")) {
+    attributes.href = normalizeInternalHref(attributes.href);
+  }
+
+  stripNofollow(attributes);
+};
+
+// Thuộc tính cho link tạo từ trình soạn thảo. Không tự gắn nofollow:
+// muốn nofollow một link cụ thể thì thêm tay trong chế độ HTML.
 export const getEditorLinkAttributes = (
   href: string,
   openInNewTab: boolean
 ): EditorLinkAttributes => {
-  const attributes: EditorLinkAttributes = {
-    href,
+  const normalizedHref = isInternalHref(href)
+    ? (() => {
+        const attrs: Record<string, string | undefined> = { href };
+        normalizeInternalLinkAttributes(attrs);
+        return attrs.href || href;
+      })()
+    : href;
+
+  return {
+    href: normalizedHref,
     target: openInNewTab ? "_blank" : "",
+    rel: openInNewTab ? "noopener noreferrer" : null,
   };
-
-  if (isInternalHref(href)) {
-    if (openInNewTab) {
-      attributes.rel = "noopener noreferrer";
-    }
-    normalizeInternalLinkAttributes(attributes);
-    return attributes;
-  }
-
-  if (openInNewTab) {
-    attributes.rel = "noopener noreferrer nofollow";
-  }
-
-  return attributes;
 };

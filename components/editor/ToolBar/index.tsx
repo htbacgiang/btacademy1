@@ -1,5 +1,6 @@
 import { FC, useEffect, useState } from "react";
 import { Editor } from "@tiptap/react";
+import { getEditorLinkAttributes } from "../../../utils/internalLinks";
 import { AiFillCaretDown } from "react-icons/ai";
 import { RiDoubleQuotesL } from "react-icons/ri";
 import { MdFormatAlignCenter, MdFormatAlignRight, MdFormatAlignLeft } from "react-icons/md";
@@ -169,8 +170,7 @@ const ToolBar: FC<Props> = ({
     if (!editor) return;
 
     const { commands } = editor;
-    if (openInNewTab) commands.setLink({ href: url, target: "_blank" });
-    else commands.setLink({ href: url });
+    commands.setLink(getEditorLinkAttributes(url, openInNewTab));
   };
 
   const handleEmbedYoutube = (url: string) => {

@@ -2,12 +2,18 @@ import "../styles/globals.css";
 import "../styles/toast.css";
 import "../styles/dashboard.css";
 import "../styles/gallery.css";
+import { useEffect, useState } from "react";
 import { SessionProvider } from "next-auth/react"
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Head from "next/head";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
+import {
+  DASHBOARD_THEME_EVENT,
+  clearDashboardThemeFromDocument,
+  readStoredDashboardTheme,
+} from "../hooks/useDashboardTheme";
 
 const DynamicSitePopup = dynamic(
   () => import("../components/campaigns/DynamicSitePopup"),
@@ -49,6 +55,26 @@ function MyApp({ Component, pageProps = {} }) {
   const isDashboardRoute =
     router.pathname?.startsWith("/dashboard") ||
     router.pathname?.startsWith("/admin");
+  const [toastTheme, setToastTheme] = useState("light");
+
+  useEffect(() => {
+    if (!isDashboardRoute) {
+      clearDashboardThemeFromDocument();
+      setToastTheme("light");
+      return;
+    }
+
+    const syncTheme = () => {
+      setToastTheme(readStoredDashboardTheme() === "dark" ? "dark" : "light");
+    };
+    syncTheme();
+
+    const handleCustom = (e) => {
+      setToastTheme(e.detail === "dark" ? "dark" : "light");
+    };
+    window.addEventListener(DASHBOARD_THEME_EVENT, handleCustom);
+    return () => window.removeEventListener(DASHBOARD_THEME_EVENT, handleCustom);
+  }, [isDashboardRoute]);
 
   return (
       <>
@@ -165,7 +191,7 @@ function MyApp({ Component, pageProps = {} }) {
                 pauseOnFocusLoss
                 draggable
                 pauseOnHover
-                theme="light"
+                theme={toastTheme}
                 style={{ zIndex: 10001 }}
               />
               {!isDashboardRoute && <DynamicSitePopup />}

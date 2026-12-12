@@ -1,5 +1,6 @@
-import { ChangeEventHandler, FC, useEffect, useState, useCallback } from "react";
+import { ChangeEventHandler, FC, useEffect, useState, useCallback, useRef } from "react";
 import { useEditor, EditorContent, getMarkRange, Range } from "@tiptap/react";
+import { NodeSelection } from "@tiptap/pm/state";
 
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyle } from "@tiptap/extension-text-style";
@@ -9,7 +10,7 @@ import { Underline } from "@tiptap/extension-underline";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { Link } from "@tiptap/extension-link";
 import { Youtube } from "@tiptap/extension-youtube";
-import { Image as TipTapImage } from "@tiptap/extension-image";
+import { CustomImage } from "./CustomImage";
 import { Table } from "@tiptap/extension-table";
 import { TableRow } from "@tiptap/extension-table-row";
 import { TableHeader } from "@tiptap/extension-table-header";
@@ -61,6 +62,7 @@ const Editor: FC<Props> = ({
   onSubmit,
 }): JSX.Element => {
   const [selectionRange, setSelectionRange] = useState<Range>();
+  const lastSelectionRef = useRef<{ from: number; to: number } | null>(null);
   const [showGallery, setShowGallery] = useState(false);
   const [showR2Modal, setShowR2Modal] = useState(false);
   const [showImageGallery, setShowImageGallery] = useState(false);
@@ -234,6 +236,8 @@ const Editor: FC<Props> = ({
         openOnClick: false,
         HTMLAttributes: {
           target: "",
+          // Tiptap mặc định gắn "noopener noreferrer nofollow" cho mọi link.
+          rel: null,
         },
       }),
       Placeholder.configure({
@@ -244,25 +248,7 @@ const Editor: FC<Props> = ({
           class: "w-full aspect-video",
         },
       }),
-      TipTapImage.extend({
-        addAttributes() {
-          return {
-            ...this.parent?.(),
-            'data-show-caption': {
-              default: 'false',
-              parseHTML: element => element.getAttribute('data-show-caption') || 'false',
-              renderHTML: attributes => {
-                if (!attributes['data-show-caption']) {
-                  return {};
-                }
-                return {
-                  'data-show-caption': attributes['data-show-caption'],
-                };
-              },
-            },
-          };
-        },
-      }).configure({
+      CustomImage.configure({
         HTMLAttributes: {
           class: "mx-auto",
         },
@@ -279,13 +265,37 @@ const Editor: FC<Props> = ({
     ],
 
     editorProps: {
+      handleClickOn(view, _pos, node, nodePos) {
+        if (node.type.name === "image") {
+          try {
+            view.dispatch(
+              view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos))
+            );
+            return true;
+          } catch (_) {}
+        }
+        return false;
+      },
       handleClick(view, pos, event) {
         const target = event.target as HTMLElement;
-        if (target && target.tagName === "IMG") {
+        const figureEl = target?.closest?.("figure.image-caption-wrapper") as HTMLElement | null;
+        const imgTarget = figureEl || (target && target.tagName === "IMG" ? target : null);
+        if (imgTarget) {
           try {
-            const { NodeSelection } = require("@tiptap/pm/state");
-            const nodePos = view.posAtDOM(target, 0);
-            view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
+            const candidatePositions = [
+              view.posAtDOM(imgTarget, 0),
+              pos,
+              Math.max(0, pos - 1),
+            ];
+            for (const candidate of candidatePositions) {
+              const nodeAtPos = view.state.doc.nodeAt(candidate);
+              if (nodeAtPos && nodeAtPos.type.name === "image") {
+                view.dispatch(
+                  view.state.tr.setSelection(NodeSelection.create(view.state.doc, candidate))
+                );
+                return true;
+              }
+            }
           } catch (_) {}
         }
         const { state } = view;
@@ -302,19 +312,104 @@ const Editor: FC<Props> = ({
     },
   });
 
+  // Tự động ghi nhớ vị trí con trỏ chuột khi đang gõ/click trong editor để chèn ảnh đúng chỗ
+  useEffect(() => {
+    if (!editor) return;
+
+    const saveSelection = () => {
+      if (!showR2Modal && !showGallery && !showImageGallery) {
+        const { from, to } = editor.state.selection;
+        lastSelectionRef.current = { from, to };
+      }
+    };
+
+    editor.on("selectionUpdate", saveSelection);
+    editor.on("focus", saveSelection);
+    return () => {
+      editor.off("selectionUpdate", saveSelection);
+      editor.off("focus", saveSelection);
+    };
+  }, [editor, showR2Modal, showGallery, showImageGallery]);
+
+  const openGalleryModal = () => {
+    if (editor) {
+      const { from, to } = editor.state.selection;
+      lastSelectionRef.current = { from, to };
+    }
+    setShowGallery(true);
+  };
+
+  const openR2Modal = () => {
+    if (editor) {
+      const { from, to } = editor.state.selection;
+      lastSelectionRef.current = { from, to };
+    }
+    setShowR2Modal(true);
+  };
+
+  const openImageGalleryModal = () => {
+    if (editor) {
+      const { from, to } = editor.state.selection;
+      lastSelectionRef.current = { from, to };
+    }
+    setShowImageGallery(true);
+  };
+
+  const restoreSelection = () => {
+    if (!editor) return;
+    const target = lastSelectionRef.current;
+    if (!target || typeof target.from !== "number") return;
+    try {
+      const docSize = editor.state.doc.content.size;
+      const validFrom = Math.min(Math.max(0, target.from), docSize);
+      const validTo = Math.min(Math.max(0, target.to), docSize);
+      editor.commands.setTextSelection({ from: validFrom, to: validTo });
+    } catch (err) {
+      console.warn("Không thể khôi phục vị trí con trỏ:", err);
+    }
+  };
+
   const handleImageSelection = (result: ImageSelectionResult) => {
-    editor
-      ?.chain()
-      .focus()
-      .setImage({ src: result.src, alt: result.altText })
+    if (!editor) return;
+    const target = lastSelectionRef.current;
+    restoreSelection();
+    (editor.chain().focus() as any)
+      .setImage({
+        src: result.src,
+        alt: result.altText || "",
+        pos: target?.from,
+      })
       .run();
   };
 
   const handleR2ImageSelection = (result: R2ImageSelectionResult) => {
     if (!editor) return;
-    (editor.chain().focus() as any)
-      .setImage({ src: result.src, alt: result.altText || "", caption: result.caption || "" })
-      .run();
+    const target = lastSelectionRef.current;
+    restoreSelection();
+
+    let chain = (editor.chain().focus() as any).setImage({
+      src: result.src,
+      alt: result.altText || "",
+      caption: result.caption || "",
+      width: result.width || "100%",
+      aspectRatio: result.aspectRatio || "auto",
+      alignment: result.alignment || "center",
+      objectFit: result.objectFit || "cover",
+      objectPosition: result.objectPosition || "50% 50%",
+      pos: target?.from,
+    });
+
+    (result.extra || []).forEach((img) => {
+      chain = chain.setImage({
+        src: img.src,
+        alt: img.altText || "",
+        width: result.width || "100%",
+        aspectRatio: result.aspectRatio || "auto",
+        alignment: result.alignment || "center",
+      });
+    });
+
+    chain.run();
   };
 
   const handleImageGallerySelection = (galleryImages: GalleryImage[]) => {
@@ -575,10 +670,10 @@ const Editor: FC<Props> = ({
         {/* Left Column */}
         <div className="flex-1 min-w-0 space-y-6">
           {/* Content Card */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col h-[calc(100vh-140px)] min-h-[550px] overflow-hidden">
+          <div className="bg-white dark:bg-slate-800/90 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-6 flex flex-col h-[calc(100vh-140px)] min-h-[550px] overflow-hidden">
             <div className="flex items-center justify-between mb-2 flex-shrink-0">
               <div className="flex items-center gap-3">
-                <h2 className="text-xl font-bold text-gray-900">Nội dung bài viết *</h2>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100">Nội dung bài viết *</h2>
                 {isImageSelected && (
                   <button
                     type="button"
@@ -652,19 +747,25 @@ const Editor: FC<Props> = ({
               </div>
             </div>
 
-            <div className="border border-gray-200 rounded-lg flex flex-col bg-white flex-1 min-h-0 overflow-hidden">
-              <div className="bg-gray-50 border-b border-gray-200 p-2 flex-shrink-0 z-20 sticky top-0 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div className="border border-gray-200 dark:border-slate-700 rounded-lg flex flex-col bg-white dark:bg-slate-900 flex-1 min-h-0 overflow-hidden">
+              <div className="bg-gray-50 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 p-2 flex-shrink-0 z-20 sticky top-0 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                 <ToolBar
                   editor={editor}
-                  onOpenImageClick={() => setShowGallery(true)}
-                  onOpenR2ModalClick={() => setShowR2Modal(true)}
-                  onOpenGalleryClick={() => setShowImageGallery(true)}
+                  onOpenImageClick={openGalleryModal}
+                  onOpenR2ModalClick={openR2Modal}
+                  onOpenGalleryClick={openImageGalleryModal}
                 />
               </div>
 
               <div className="p-4 w-full flex-1 min-h-0 overflow-y-auto custom-scrollbar">
                 {editor ? <EditLink editor={editor} /> : null}
-                {editor ? <EditImage editor={editor} /> : null}
+                {editor ? (
+                  <EditImage
+                    editor={editor}
+                    postTitle={post.title}
+                    focusKeyword={post.focusKeyword}
+                  />
+                ) : null}
                 {editor ? <EditCloudinaryVideo editor={editor} /> : null}
                 <div className="editor-content min-h-full">
                   <EditorContent editor={editor} className="min-h-[500px]" />
@@ -672,7 +773,7 @@ const Editor: FC<Props> = ({
               </div>
             </div>
 
-            <div className="mt-3 text-sm text-gray-500 flex-shrink-0">
+            <div className="mt-3 text-sm text-gray-500 dark:text-slate-400 flex-shrink-0">
               <WordCount editor={editor} />
             </div>
           </div>
@@ -689,17 +790,17 @@ const Editor: FC<Props> = ({
         {/* Basic Info - Right 350px */}
         <div className="sticky top-6 z-10 h-fit pr-1 pb-2 w-full lg:w-[350px] shrink-0">
           {/* Basic Info & SEO Combine */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-3">
+          <div className="bg-white dark:bg-slate-800/90 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-6 space-y-3">
             <div className="space-y-2">
-              <h2 className="text-xl font-bold text-gray-900">Thông tin cơ bản</h2>
+              <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100">Thông tin cơ bản</h2>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                   Tiêu đề bài viết *
                 </label>
                 <input
                   type="text"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#105d97] focus:border-transparent outline-none"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-[#105d97] focus:border-transparent outline-none"
                   placeholder="Tiêu đề bài viết..."
                   onChange={updateTitle}
                   value={post.title}
@@ -707,11 +808,11 @@ const Editor: FC<Props> = ({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                   Tác giả bài viết
                 </label>
                 <select
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#105d97] focus:border-transparent outline-none bg-white text-gray-900"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-[#105d97] focus:border-transparent outline-none bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100"
                   onChange={updateAuthor}
                   value={post.author || ""}
                 >
@@ -736,8 +837,8 @@ const Editor: FC<Props> = ({
           </div>
 
           {/* Thumbnail */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mt-4">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Hình ảnh đại diện</h2>
+          <div className="bg-white dark:bg-slate-800/90 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-6 mt-4">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100 mb-4">Hình ảnh đại diện</h2>
             <ThumbnailSelector
               initialValue={post.thumbnail as string}
               onChange={updateThumbnail}
@@ -751,9 +852,9 @@ const Editor: FC<Props> = ({
           </div>
 
           {/* Bài viết nổi bật */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mt-4">
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Bài viết nổi bật</h2>
-            <p className="text-sm text-gray-500 mb-4">
+          <div className="bg-white dark:bg-slate-800/90 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-6 mt-4">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100 mb-2">Bài viết nổi bật</h2>
+            <p className="text-sm text-gray-500 dark:text-slate-400 mb-4">
               Tối đa 4 bài viết nổi bật được hiển thị ở đầu trang /bai-viet.
             </p>
             <button
@@ -763,10 +864,10 @@ const Editor: FC<Props> = ({
               title={featuredDisabled ? "Đã đủ 4 bài nổi bật. Vào dashboard/bai-viet để quản lý." : ""}
               className={`flex items-center gap-3 w-full px-4 py-3 rounded-lg border-2 transition-all duration-200 font-medium text-sm ${
                 featuredDisabled
-                  ? "border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed opacity-60"
+                  ? "border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-300 dark:text-slate-600 cursor-not-allowed opacity-60"
                   : isFeatured
-                  ? "border-amber-400 bg-amber-50 text-amber-700"
-                  : "border-gray-200 bg-gray-50 text-gray-500 hover:border-gray-300"
+                  ? "border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300"
+                  : "border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-500 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-600"
               }`}
             >
               <svg
@@ -801,6 +902,8 @@ const Editor: FC<Props> = ({
         visible={showR2Modal}
         onClose={() => setShowR2Modal(false)}
         onSelect={handleR2ImageSelection}
+        postTitle={post.title}
+        focusKeyword={post.focusKeyword}
       />
       <ImageGalleryInsertModal
         visible={showImageGallery}
@@ -817,6 +920,12 @@ const Editor: FC<Props> = ({
           width: max-content !important;
           margin: 1.5em auto !important;
         }
+        .ProseMirror img.ProseMirror-selectednode,
+        .ProseMirror figure.image-caption-wrapper.ProseMirror-selectednode {
+          outline: 2px solid #105d97;
+          outline-offset: 3px;
+          border-radius: 12px;
+        }
         .custom-scrollbar::-webkit-scrollbar {
           width: 6px;
         }
@@ -829,6 +938,15 @@ const Editor: FC<Props> = ({
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
           background-color: #94a3b8;
+        }
+        html.dashboard-dark .custom-scrollbar::-webkit-scrollbar-track {
+          background: #0f172a;
+        }
+        html.dashboard-dark .custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: #334155;
+        }
+        html.dashboard-dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: #475569;
         }
         .cloudinary-video-embed[data-aspect-ratio="vertical"] {
           width: 100% !important;

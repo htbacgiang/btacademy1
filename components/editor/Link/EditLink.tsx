@@ -4,6 +4,7 @@ import { BiUnlink } from "react-icons/bi";
 import { BubbleMenu } from "@tiptap/react/menus";
 import type { Editor } from "@tiptap/react";
 import LinkForm from "./LinkForm";
+import { getEditorLinkAttributes } from "../../../utils/internalLinks";
 import type { linkOption } from "./LinkForm";
 
 interface Props {
@@ -33,7 +34,7 @@ const EditLink: FC<Props> = ({ editor }): JSX.Element => {
       .chain()
       .focus()
       .unsetLink()
-      .setLink({ href: url, target: openInNewTab ? "_blank" : "" })
+      .setLink(getEditorLinkAttributes(url, openInNewTab))
       .run();
     setShowEditForm(false);
   };
@@ -45,6 +46,7 @@ const EditLink: FC<Props> = ({ editor }): JSX.Element => {
 
   return (
     <BubbleMenu
+      pluginKey="linkBubbleMenu"
       shouldShow={({ editor }) => editor.isActive("link")}
       editor={editor}
       options={{

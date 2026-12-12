@@ -9,12 +9,20 @@ export interface R2ImageSelectionResult {
   src: string;
   altText?: string;
   caption?: string;
+  width?: string;
+  aspectRatio?: string;
+  alignment?: "left" | "center" | "right";
+  objectFit?: "cover" | "contain";
+  objectPosition?: string;
+  extra?: { src: string; altText?: string }[];
 }
 
 interface Props extends ModalProps {
   initialFolder?: string;
   initialTab?: "upload" | "manage";
   initialFile?: File | null;
+  postTitle?: string;
+  focusKeyword?: string;
   onSelect(result: R2ImageSelectionResult): void;
 }
 
@@ -25,6 +33,8 @@ const R2ImageModal: FC<Props> = ({
   initialFolder = "",
   initialTab = "manage",
   initialFile = null,
+  postTitle,
+  focusKeyword,
 }) => {
   const defaultFolder = initialFolder || "";
   // Tab hiện tại: upload hoặc manage
@@ -199,6 +209,8 @@ const R2ImageModal: FC<Props> = ({
               folders={folders}
               selectedFolder={uploadFolder}
               initialFile={initialFile}
+              postTitle={postTitle}
+              focusKeyword={focusKeyword}
               onFolderChange={setUploadFolder}
               onFolderCreated={handleFolderCreated}
               onSuccess={handleUploadSuccess}
@@ -207,6 +219,8 @@ const R2ImageModal: FC<Props> = ({
             <R2ImagePicker
               folders={folders}
               selectedFolder={manageFolder}
+              postTitle={postTitle}
+              focusKeyword={focusKeyword}
               onFolderChange={setManageFolder}
               onFolderCreated={handleFolderCreated}
               onFolderRenamed={handleFolderRenamed}

@@ -1,9 +1,10 @@
 import { FC, useState, useRef, useEffect, DragEvent, ChangeEvent } from "react";
 import axios from "axios";
 import { AiOutlineCloudUpload } from "react-icons/ai";
-import { FiImage, FiX, FiFolder, FiCheck, FiArrowRight, FiArrowLeft, FiChevronRight } from "react-icons/fi";
+import { FiImage, FiX, FiFolder, FiCheck, FiArrowRight, FiArrowLeft, FiChevronRight, FiZap } from "react-icons/fi";
 import { toast } from "react-toastify";
 import R2FolderSelect from "./R2FolderSelect";
+import { generateAiImageMetadata } from "../../utils/aiImageMetadata";
 
 export interface UploadSuccessPayload {
   url: string;
@@ -16,6 +17,8 @@ interface Props {
   folders: string[];
   selectedFolder: string;
   initialFile?: File | null;
+  postTitle?: string;
+  focusKeyword?: string;
   onFolderChange(folder: string): void;
   onFolderCreated(folder: string): void;
   onSuccess(payload: UploadSuccessPayload): void;
@@ -25,6 +28,8 @@ const R2ImageUploader: FC<Props> = ({
   folders,
   selectedFolder,
   initialFile = null,
+  postTitle,
+  focusKeyword,
   onFolderChange,
   onFolderCreated,
   onSuccess,
@@ -33,11 +38,13 @@ const R2ImageUploader: FC<Props> = ({
   const [step, setStep] = useState<1 | 2>(selectedFolder || initialFile ? 2 : 1);
   const userManuallyNavigatedStep1 = useRef(false);
   const [file, setFile] = useState<File | null>(null);
+  const [customFileName, setCustomFileName] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string>("");
   const [altText, setAltText] = useState("");
   const [caption, setCaption] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [generatingAi, setGeneratingAi] = useState(false);
   const [progress, setProgress] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -67,6 +74,7 @@ const R2ImageUploader: FC<Props> = ({
 
     const objectUrl = URL.createObjectURL(selectedFile);
     setFile(selectedFile);
+    setCustomFileName(selectedFile.name);
     setPreviewUrl(objectUrl);
     setProgress(0);
     // Gợi ý alt text: ưu tiên Alt text gần nhất đã nhập từ localStorage
@@ -108,12 +116,52 @@ const R2ImageUploader: FC<Props> = ({
       URL.revokeObjectURL(previewUrl);
     }
     setFile(null);
+    setCustomFileName("");
     setPreviewUrl("");
     setAltText("");
     setCaption("");
     setProgress(0);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
+    }
+  };
+
+  const handleGenerateAiMetadata = async () => {
+    if (!file) {
+      toast.warning("Vui lòng chọn ảnh trước khi tạo gợi ý bằng AI.");
+      return;
+    }
+
+    const extMatch = file.name.match(/\.([a-z0-9]{2,5})$/i);
+    const originalExt = extMatch ? `.${extMatch[1].toLowerCase()}` : ".jpg";
+
+    setGeneratingAi(true);
+    try {
+      const result = await generateAiImageMetadata({
+        file,
+        postTitle,
+        focusKeyword,
+        extension: originalExt,
+      });
+
+      if (result.fileName) setCustomFileName(result.fileName);
+      if (result.alt) {
+        setAltText(result.alt);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("r2_last_alt_text", result.alt);
+        }
+      }
+      if (result.caption) setCaption(result.caption);
+      toast.success("Đã tạo tên ảnh, Alt text (SEO) và chú thích bằng AI!");
+    } catch (err: any) {
+      console.error("Lỗi tạo metadata ảnh bằng AI:", err);
+      toast.error(
+        err?.response?.data?.error ||
+          err?.message ||
+          "Không thể phân tích hình ảnh bằng AI. Vui lòng thử lại!"
+      );
+    } finally {
+      setGeneratingAi(false);
     }
   };
 
@@ -126,10 +174,18 @@ const R2ImageUploader: FC<Props> = ({
     setUploading(true);
     setProgress(5);
 
+    const extMatch = file.name.match(/\.([a-z0-9]{2,5})$/i);
+    const originalExt = extMatch ? `.${extMatch[1].toLowerCase()}` : ".jpg";
+    let uploadFileName = (customFileName || file.name).trim();
+    if (!uploadFileName) uploadFileName = file.name;
+    if (!/\.[a-z0-9]{2,5}$/i.test(uploadFileName)) {
+      uploadFileName += originalExt;
+    }
+
     try {
       // 1. Lấy presigned URL từ server Next.js
       const { data: presignedData } = await axios.post("/api/r2/upload", {
-        filename: file.name,
+        filename: uploadFileName,
         contentType: file.type || "application/octet-stream",
         folder: selectedFolder || "uploads",
       });
@@ -154,9 +210,13 @@ const R2ImageUploader: FC<Props> = ({
         directUploadSuccess = true;
       } catch (directErr: any) {
         console.warn("Direct upload gặp lỗi (có thể do CORS hoặc mạng), tự động chuyển sang upload qua máy chủ:", directErr);
-        // Fallback: Upload qua API server
+        // Fallback: Upload qua API server với tên file SEO đã đặt
+        const renamedFile =
+          uploadFileName !== file.name
+            ? new File([file], uploadFileName, { type: file.type || "application/octet-stream" })
+            : file;
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", renamedFile);
         formData.append("folder", selectedFolder || "uploads");
 
         const { data: proxyData } = await axios.post("/api/r2/upload-proxy", formData, {
@@ -374,16 +434,42 @@ const R2ImageUploader: FC<Props> = ({
 
                 {/* Thông tin file & metadata */}
                 <div className="flex-1 w-full space-y-2.5">
-                  <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-300">
-                    <span className="font-semibold truncate max-w-[200px]" title={file.name}>
-                      {file.name}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 dark:text-gray-300">
+                    <span className="font-semibold">
+                      Thông tin ảnh ({(file.size / 1024 / 1024).toFixed(2)} MB)
                     </span>
-                    <span>{(file.size / 1024 / 1024).toFixed(2)} MB</span>
+                    <button
+                      type="button"
+                      onClick={handleGenerateAiMetadata}
+                      disabled={uploading || generatingAi}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:text-purple-300 dark:hover:bg-purple-900/60 border border-purple-200 dark:border-purple-800 rounded-lg transition-all cursor-pointer disabled:opacity-50"
+                      title="Dùng Gemini AI nhìn hình ảnh để tự động đặt tên file chuẩn SEO, Alt text và Chú thích"
+                    >
+                      <FiZap
+                        size={12}
+                        className={generatingAi ? "animate-spin text-purple-600 dark:text-purple-300" : "text-purple-600 dark:text-purple-300"}
+                      />
+                      <span>{generatingAi ? "Đang phân tích ảnh..." : "Đặt tên, Alt & Caption bằng AI"}</span>
+                    </button>
                   </div>
 
                   <div>
                     <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Mô tả ảnh (Alt text):
+                      Tên file ảnh (SEO):
+                    </label>
+                    <input
+                      type="text"
+                      value={customFileName}
+                      onChange={(e) => setCustomFileName(e.target.value)}
+                      placeholder="ten-anh-chuan-seo.jpg"
+                      disabled={uploading || generatingAi}
+                      className="w-full text-xs font-mono px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#105d97]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Mô tả ảnh (Alt text SEO):
                     </label>
                     <input
                       type="text"
@@ -395,7 +481,7 @@ const R2ImageUploader: FC<Props> = ({
                         }
                       }}
                       placeholder="Mô tả cho ảnh..."
-                      disabled={uploading}
+                      disabled={uploading || generatingAi}
                       className="w-full text-xs px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#105d97]"
                     />
                   </div>
@@ -409,7 +495,7 @@ const R2ImageUploader: FC<Props> = ({
                       value={caption}
                       onChange={(e) => setCaption(e.target.value)}
                       placeholder="Chú thích ảnh..."
-                      disabled={uploading}
+                      disabled={uploading || generatingAi}
                       className="w-full text-xs px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#105d97]"
                     />
                   </div>

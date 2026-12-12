@@ -4,6 +4,7 @@ import {
 } from "next";
 import React, { useMemo } from "react";
 import parse from "html-react-parser";
+import { normalizeInternalLinkAttributes } from "../utils/internalLinks";
 import DefaultLayout from "../components/layout/DefaultLayout";
 import db from "../utils/db";
 import Post from "../models/Post";
@@ -134,7 +135,13 @@ const DirectPost: NextPage<Props> = ({ post }) => {
                   }
                 `}</style>
                 <TableOfContents headings={headings} />
-                {parse(processedHtml)}
+                {parse(processedHtml, {
+                  replace(domNode: any) {
+                    if (domNode.type === "tag" && domNode.name === "a") {
+                      normalizeInternalLinkAttributes(domNode.attribs);
+                    }
+                  },
+                })}
               </div>
             </div>
           </div>

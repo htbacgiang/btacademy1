@@ -24,6 +24,8 @@ import {
   Images,
   Menu as MenuIcon,
   Mic,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 import { useRouter } from "next/router";
@@ -77,7 +79,14 @@ const NAV_GROUPS = [
   },
 ];
 
-export default function Sidebar({ showSidebar, setShowSidebar, collapsed, setCollapsed }) {
+export default function Sidebar({
+  showSidebar,
+  setShowSidebar,
+  collapsed,
+  setCollapsed,
+  isDark = false,
+  toggleTheme,
+}) {
   const router = useRouter();
   const pathname = router.pathname;
   const { data: session, status } = useSession();
@@ -106,13 +115,15 @@ export default function Sidebar({ showSidebar, setShowSidebar, collapsed, setCol
       <div className="flex items-center h-16 border-b border-gray-100 dark:border-gray-800 shrink-0 px-2 gap-2">
         {!collapsed && (
           <Link href="/" onClick={() => setShowSidebar(false)} className="flex-1 flex justify-center overflow-hidden">
-            <Image
-              src="/logobtacademy.png"
-              alt="Eco Bắc Giang"
-              width={90}
-              height={52}
-              className="object-contain"
-            />
+            <div className="dark:bg-white/95 dark:rounded-lg dark:px-2 dark:py-0.5 transition-colors">
+              <Image
+                src="/logobtacademy.png"
+                alt="BT Academy"
+                width={90}
+                height={52}
+                className="object-contain"
+              />
+            </div>
           </Link>
         )}
 
@@ -196,8 +207,56 @@ export default function Sidebar({ showSidebar, setShowSidebar, collapsed, setCol
         ))}
       </nav>
 
-      {/* ── Bottom: Settings + User + Logout ── */}
+      {/* ── Bottom: Theme Toggle + Settings + User + Logout ── */}
       <div className="shrink-0 border-t border-gray-100 dark:border-gray-800">
+        {/* Theme Toggle (Sáng / Tối) */}
+        {typeof toggleTheme === "function" && (
+          <div className={`px-2 pt-2 ${collapsed ? "flex justify-center" : ""}`}>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+              aria-label="Chuyển đổi giao diện sáng tối"
+              className={`
+                w-full flex items-center rounded-lg text-sm font-medium
+                transition-colors duration-150 cursor-pointer
+                ${collapsed
+                  ? "justify-center p-2.5 w-auto"
+                  : "justify-between gap-3 px-3 py-2.5"
+                }
+                text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white
+              `}
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                {isDark ? (
+                  <Sun className="w-4 h-4 shrink-0 text-amber-400" />
+                ) : (
+                  <Moon className="w-4 h-4 shrink-0 text-slate-500" />
+                )}
+                {!collapsed && (
+                  <span className="truncate">
+                    {isDark ? "Giao diện sáng" : "Giao diện tối"}
+                  </span>
+                )}
+              </span>
+
+              {!collapsed && (
+                <span
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
+                    isDark ? "bg-[#105d97]" : "bg-gray-300"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200 ${
+                      isDark ? "translate-x-4" : "translate-x-1"
+                    }`}
+                  />
+                </span>
+              )}
+            </button>
+          </div>
+        )}
+
         {/* Settings */}
         <div className={`px-2 pt-2 ${collapsed ? "flex justify-center" : ""}`}>
           <Link

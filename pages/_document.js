@@ -25,6 +25,11 @@ export default function Document() {
         <link rel="dns-prefetch" href="//www.google-analytics.com" />
       </Head>
       <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(window.location.pathname.indexOf('/dashboard')===0&&localStorage.getItem('btacademy-dashboard-theme')==='dark'){document.documentElement.classList.add('dark','dashboard-dark');document.documentElement.setAttribute('data-dashboard-theme','dark');}}catch(e){}})();`,
+          }}
+        />
         <Main />
         <NextScript />
       </body>

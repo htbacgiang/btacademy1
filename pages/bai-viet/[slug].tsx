@@ -1,7 +1,7 @@
 import { GetServerSideProps, NextPage } from "next";
 import React, { useMemo, useState, useRef, useEffect } from "react";
 import Head from "next/head";
-import parse from "html-react-parser";
+import parse, { attributesToProps } from "html-react-parser";
 import DefaultLayout from "../../components/layout/DefaultLayout";
 import db from "../../utils/db";
 import Post from "../../models/Post";
@@ -237,18 +237,24 @@ const SinglePost: NextPage<Props> = ({ post, meta }) => {
       if (
         domNode.type === "tag" &&
         domNode.name === "img" &&
-        domNode.attribs?.["data-caption"] &&
         domNode.parent?.name !== "figure"
       ) {
-        const { class: className, style, ...attribs } = domNode.attribs;
-        const caption = attribs["data-caption"];
-        return (
-          <figure className="image-caption-wrapper">
-            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
-            <img className={className || ""} {...attribs} />
-            <figcaption>{caption}</figcaption>
-          </figure>
-        );
+        const caption =
+          domNode.attribs?.["data-caption"] ||
+          (domNode.attribs?.["data-show-caption"] === "true"
+            ? domNode.attribs?.alt
+            : "");
+        if (caption) {
+          // Giữ style (kích thước, căn lề đặt trong trình soạn thảo)
+          const imgProps = attributesToProps(domNode.attribs);
+          return (
+            <figure className="image-caption-wrapper">
+              {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+              <img {...imgProps} />
+              <figcaption>{caption}</figcaption>
+            </figure>
+          );
+        }
       }
     },
   };

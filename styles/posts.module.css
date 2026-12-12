@@ -525,3 +525,78 @@
 .confirmDeleteButton:hover {
   background: #b91c1c;
 }
+
+/* ==========================================
+   Dashboard Dark Mode Overrides
+   ========================================== */
+:global(html.dashboard-dark) .postsContainer {
+  background: linear-gradient(135deg, #0f172a 0%, #020617 100%);
+}
+
+:global(html.dashboard-dark) .subtitle,
+:global(html.dashboard-dark) .paginationInfo,
+:global(html.dashboard-dark) .postExcerpt {
+  color: #94a3b8;
+}
+
+:global(html.dashboard-dark) .searchInput {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+:global(html.dashboard-dark) .searchInput::placeholder {
+  color: #64748b;
+}
+
+:global(html.dashboard-dark) .postCard {
+  background: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+:global(html.dashboard-dark) .postImage {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+}
+
+:global(html.dashboard-dark) .postTitle {
+  color: #f1f5f9;
+}
+
+:global(html.dashboard-dark) .editButton,
+:global(html.dashboard-dark) .publishButton {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+}
+
+:global(html.dashboard-dark) .editButton:hover,
+:global(html.dashboard-dark) .publishButton:hover {
+  background: rgba(59, 130, 246, 0.28);
+}
+
+:global(html.dashboard-dark) .deleteButton {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+}
+
+:global(html.dashboard-dark) .deleteButton:hover {
+  background: rgba(239, 68, 68, 0.28);
+}
+
+:global(html.dashboard-dark) .draftButton {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+:global(html.dashboard-dark) .draftButton:hover {
+  background: rgba(245, 158, 11, 0.28);
+}
+
+:global(html.dashboard-dark) .cancelButton {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+:global(html.dashboard-dark) .cancelButton:hover {
+  background: #475569;
+}

@@ -1,11 +1,12 @@
 import { FC, useEffect, useState, useRef } from "react";
 import { useEditor, EditorContent, getMarkRange, Range } from "@tiptap/react";
+import { NodeSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import { Underline } from "@tiptap/extension-underline";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { Link } from "@tiptap/extension-link";
 import { Youtube } from "@tiptap/extension-youtube";
-import { Image as TipTapImage } from "@tiptap/extension-image";
+import { CustomImage } from "./CustomImage";
 import { TextStyle } from "@tiptap/extension-text-style";
 import { Color } from "@tiptap/extension-color";
 import { TextAlign } from "@tiptap/extension-text-align";
@@ -68,6 +69,8 @@ const Editor: FC<Props> = ({ content, onChange }): JSX.Element => {
         openOnClick: false,
         HTMLAttributes: {
           target: "",
+          // Tiptap mặc định gắn "noopener noreferrer nofollow" cho mọi link.
+          rel: null,
         },
       }),
       Placeholder.configure({
@@ -78,33 +81,26 @@ const Editor: FC<Props> = ({ content, onChange }): JSX.Element => {
           class: "w-full aspect-video",
         },
       }),
-      TipTapImage.configure({
+      CustomImage.configure({
         HTMLAttributes: {
           class: "mx-auto",
         },
         allowBase64: true,
-      }).extend({
-        addAttributes() {
-          return {
-            ...this.parent?.(),
-            "data-show-caption": {
-              default: "true",
-              parseHTML: (element) => element.getAttribute("data-show-caption"),
-              renderHTML: (attributes) => {
-                if (!attributes["data-show-caption"]) {
-                  return {};
-                }
-                return {
-                  "data-show-caption": attributes["data-show-caption"],
-                };
-              },
-            },
-          };
-        },
       }),
       BubbleMenuExtension,
     ],
     editorProps: {
+      handleClickOn(view, _pos, node, nodePos) {
+        if (node.type.name === "image") {
+          try {
+            view.dispatch(
+              view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos))
+            );
+            return true;
+          } catch (_) {}
+        }
+        return false;
+      },
       handleClick(view, pos, event) {
         const { state } = view;
         const selectionRange = getMarkRange(

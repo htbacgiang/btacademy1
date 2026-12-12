@@ -1070,3 +1070,287 @@
     padding: 0.5rem;
   }
 }
+
+/* ==========================================
+   Dashboard Light Mode Lock (override OS prefers-color-scheme)
+   ========================================== */
+html[data-dashboard-theme="light"] {
+  color-scheme: light;
+}
+
+html[data-dashboard-theme="light"] .dashboard-main .toolbar-button {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
+html[data-dashboard-theme="light"] .dashboard-main .toolbar-button:hover {
+  border-color: #105d97;
+  background: #eff6ff;
+  color: #105d97;
+}
+
+html[data-dashboard-theme="light"] .dashboard-main .toolbar-button.active {
+  border-color: #105d97;
+  background: #105d97;
+  color: #ffffff;
+}
+
+html[data-dashboard-theme="light"] .dashboard-main .editor-content {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+html[data-dashboard-theme="light"] .dashboard-main .ProseMirror {
+  color: #1e293b;
+}
+
+html[data-dashboard-theme="light"] .dashboard-main .ProseMirror h1,
+html[data-dashboard-theme="light"] .dashboard-main .ProseMirror h2,
+html[data-dashboard-theme="light"] .dashboard-main .ProseMirror h3,
+html[data-dashboard-theme="light"] .dashboard-main .ProseMirror h4,
+html[data-dashboard-theme="light"] .dashboard-main .ProseMirror h5,
+html[data-dashboard-theme="light"] .dashboard-main .ProseMirror h6 {
+  color: #0f172a;
+}
+
+html[data-dashboard-theme="light"] .dashboard-main .ProseMirror p,
+html[data-dashboard-theme="light"] .dashboard-main .ProseMirror li {
+  color: #334155;
+}
+
+/* ==========================================
+   Dashboard Dark Mode Theme (Scoped to Dashboard)
+   ========================================== */
+html.dashboard-dark {
+  color-scheme: dark;
+}
+
+html.dashboard-dark .dashboard-main .toolbar-button {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+html.dashboard-dark .dashboard-main .toolbar-button:hover {
+  border-color: #38bdf8;
+  background: #0f172a;
+  color: #38bdf8;
+}
+
+html.dashboard-dark .dashboard-main .toolbar-button.active {
+  border-color: #105d97;
+  background: #105d97;
+  color: #ffffff;
+}
+
+html.dashboard-dark .dashboard-main .editor-content {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+html.dashboard-dark body {
+  background-color: #020617;
+  color: #f1f5f9;
+}
+
+/* Automatic cohesive dark mode for dashboard pages using light-only Tailwind classes */
+html.dashboard-dark .dashboard-main {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
+html.dashboard-dark .dashboard-main .bg-white:not([class*="dark:bg-"]) {
+  background-color: #1e293b;
+}
+
+html.dashboard-dark .dashboard-main .bg-gray-50:not([class*="dark:bg-"]),
+html.dashboard-dark .dashboard-main .bg-slate-50:not([class*="dark:bg-"]) {
+  background-color: #0f172a;
+}
+
+html.dashboard-dark .dashboard-main .bg-gray-100:not([class*="dark:bg-"]),
+html.dashboard-dark .dashboard-main .bg-slate-100:not([class*="dark:bg-"]) {
+  background-color: #1e293b;
+}
+
+html.dashboard-dark .dashboard-main .bg-gray-200:not([class*="dark:bg-"]),
+html.dashboard-dark .dashboard-main .bg-slate-200:not([class*="dark:bg-"]) {
+  background-color: #334155;
+}
+
+html.dashboard-dark .dashboard-main .hover\:bg-gray-50:not([class*="dark:hover:bg-"]):hover,
+html.dashboard-dark .dashboard-main .hover\:bg-gray-100:not([class*="dark:hover:bg-"]):hover,
+html.dashboard-dark .dashboard-main .hover\:bg-slate-50:not([class*="dark:hover:bg-"]):hover,
+html.dashboard-dark .dashboard-main .hover\:bg-slate-100:not([class*="dark:hover:bg-"]):hover {
+  background-color: #334155;
+}
+
+html.dashboard-dark .dashboard-main .text-gray-900:not([class*="dark:text-"]),
+html.dashboard-dark .dashboard-main .text-slate-900:not([class*="dark:text-"]),
+html.dashboard-dark .dashboard-main .text-black:not([class*="dark:text-"]) {
+  color: #f8fafc;
+}
+
+html.dashboard-dark .dashboard-main .text-gray-800:not([class*="dark:text-"]),
+html.dashboard-dark .dashboard-main .text-slate-800:not([class*="dark:text-"]) {
+  color: #f1f5f9;
+}
+
+html.dashboard-dark .dashboard-main .text-gray-700:not([class*="dark:text-"]),
+html.dashboard-dark .dashboard-main .text-slate-700:not([class*="dark:text-"]) {
+  color: #e2e8f0;
+}
+
+html.dashboard-dark .dashboard-main .text-gray-600:not([class*="dark:text-"]),
+html.dashboard-dark .dashboard-main .text-slate-600:not([class*="dark:text-"]) {
+  color: #cbd5e1;
+}
+
+html.dashboard-dark .dashboard-main .text-gray-500:not([class*="dark:text-"]),
+html.dashboard-dark .dashboard-main .text-slate-500:not([class*="dark:text-"]) {
+  color: #94a3b8;
+}
+
+html.dashboard-dark .dashboard-main .border-gray-100:not([class*="dark:border-"]),
+html.dashboard-dark .dashboard-main .border-slate-100:not([class*="dark:border-"]) {
+  border-color: #1e293b;
+}
+
+html.dashboard-dark .dashboard-main .border-gray-200:not([class*="dark:border-"]),
+html.dashboard-dark .dashboard-main .border-slate-200:not([class*="dark:border-"]) {
+  border-color: #334155;
+}
+
+html.dashboard-dark .dashboard-main .border-gray-300:not([class*="dark:border-"]),
+html.dashboard-dark .dashboard-main .border-slate-300:not([class*="dark:border-"]) {
+  border-color: #475569;
+}
+
+html.dashboard-dark .dashboard-main .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+html.dashboard-dark .dashboard-main .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+html.dashboard-dark .dashboard-main .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #334155;
+}
+
+/* Form controls inside dashboard */
+html.dashboard-dark .dashboard-main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+html.dashboard-dark .dashboard-main select,
+html.dashboard-dark .dashboard-main textarea {
+  background-color: #0f172a;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+html.dashboard-dark .dashboard-main input::placeholder,
+html.dashboard-dark .dashboard-main textarea::placeholder {
+  color: #64748b;
+}
+
+/* Rich text editor (ProseMirror / Tiptap) in dark mode */
+html.dashboard-dark .dashboard-main .ProseMirror {
+  color: #e2e8f0;
+}
+
+html.dashboard-dark .dashboard-main .ProseMirror h1,
+html.dashboard-dark .dashboard-main .ProseMirror h2,
+html.dashboard-dark .dashboard-main .ProseMirror h3,
+html.dashboard-dark .dashboard-main .ProseMirror h4,
+html.dashboard-dark .dashboard-main .ProseMirror strong {
+  color: #f8fafc;
+}
+
+html.dashboard-dark .dashboard-main .ProseMirror code {
+  background: #1e293b;
+  color: #fca5a5;
+}
+
+html.dashboard-dark .dashboard-main .ProseMirror th {
+  background-color: #1e293b;
+  color: #f1f5f9;
+}
+
+html.dashboard-dark .dashboard-main .ProseMirror td,
+html.dashboard-dark .dashboard-main .ProseMirror th {
+  border-color: #475569;
+}
+
+/* Legacy dashboard CSS components in dark mode */
+html.dashboard-dark .orders-page-header,
+html.dashboard-dark .orders-section,
+html.dashboard-dark .top-products-table,
+html.dashboard-dark .order-list-table,
+html.dashboard-dark .top-customers-table,
+html.dashboard-dark .modal-content {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+html.dashboard-dark .top-products-table thead,
+html.dashboard-dark .order-list-table thead,
+html.dashboard-dark .top-customers-table thead {
+  background: #0f172a;
+}
+
+html.dashboard-dark .top-products-table th,
+html.dashboard-dark .order-list-table th,
+html.dashboard-dark .top-customers-table th,
+html.dashboard-dark .top-products-title,
+html.dashboard-dark .top-customers-title,
+html.dashboard-dark .product-name,
+html.dashboard-dark .customer-name,
+html.dashboard-dark .customer-name-cell,
+html.dashboard-dark .modal-title,
+html.dashboard-dark .pagination-count {
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+html.dashboard-dark .top-products-table tbody tr,
+html.dashboard-dark .order-list-table tbody tr,
+html.dashboard-dark .top-customers-table tbody tr {
+  border-color: #334155;
+}
+
+html.dashboard-dark .top-products-table tbody tr:hover,
+html.dashboard-dark .order-list-table tbody tr:hover,
+html.dashboard-dark .top-customers-table tbody tr:hover {
+  background: #334155;
+}
+
+html.dashboard-dark .filter-group,
+html.dashboard-dark .filter-group select,
+html.dashboard-dark .filter-group input,
+html.dashboard-dark .order-search input,
+html.dashboard-dark .pagination-btn {
+  background: #0f172a;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+html.dashboard-dark .filter-group label,
+html.dashboard-dark .order-date,
+html.dashboard-dark .customer-phone,
+html.dashboard-dark .customer-phone-cell,
+html.dashboard-dark .customer-address,
+html.dashboard-dark .customer-address-cell,
+html.dashboard-dark .pagination-info {
+  color: #94a3b8;
+}
+
+html.dashboard-dark .modal-header,
+html.dashboard-dark .modal-footer,
+html.dashboard-dark .pagination-container {
+  border-color: #334155;
+}
+
+html.dashboard-dark .modal-btn-secondary {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+html.dashboard-dark .loading-skeleton {
+  background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+  background-size: 200% 100%;
+}

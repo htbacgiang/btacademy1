@@ -56,6 +56,7 @@ const EditCloudinaryVideo: FC<Props> = ({ editor }) => {
   return (
     <>
       <BubbleMenu
+        pluginKey="cloudinaryVideoBubbleMenu"
         editor={editor}
         shouldShow={({ editor }: { editor: Editor }) =>
           editor.isActive("cloudinaryVideo")

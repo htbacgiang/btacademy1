@@ -10,11 +10,13 @@ import {
   FiAlertTriangle,
   FiCornerUpRight,
   FiUploadCloud,
+  FiZap,
 } from "react-icons/fi";
 import { FcFolder } from "react-icons/fc";
 import { BsCardImage } from "react-icons/bs";
 import { toast } from "react-toastify";
 import R2FolderSelect, { getFolderName, getParentFolder } from "./R2FolderSelect";
+import { generateAiImageMetadata } from "../../utils/aiImageMetadata";
 
 const LAST_ALT_STORAGE_KEY = "r2_last_alt_text";
 
@@ -35,6 +37,8 @@ export interface ImageSelectPayload {
 interface Props {
   folders: string[];
   selectedFolder: string;
+  postTitle?: string;
+  focusKeyword?: string;
   onFolderChange(folder: string): void;
   onFolderCreated(folder: string): void;
   onFolderRenamed(oldFolder: string, newFolder: string): void;
@@ -63,6 +67,8 @@ const getFolderFromKey = (key: string): string => {
 const R2ImagePicker: FC<Props> = ({
   folders,
   selectedFolder,
+  postTitle,
+  focusKeyword,
   onFolderChange,
   onFolderCreated,
   onFolderRenamed,
@@ -89,6 +95,36 @@ const R2ImagePicker: FC<Props> = ({
   const [activeImage, setActiveImage] = useState<R2ImageItem | null>(null);
   const [altText, setAltText] = useState("");
   const [caption, setCaption] = useState("");
+  const [generatingAi, setGeneratingAi] = useState(false);
+
+  const handleGenerateAiForActiveImage = async () => {
+    if (!activeImage?.url) return;
+    setGeneratingAi(true);
+    try {
+      const result = await generateAiImageMetadata({
+        imageUrl: activeImage.url,
+        postTitle,
+        focusKeyword,
+      });
+      if (result.alt) {
+        setAltText(result.alt);
+        if (typeof window !== "undefined") {
+          localStorage.setItem(LAST_ALT_STORAGE_KEY, result.alt);
+        }
+      }
+      if (result.caption) setCaption(result.caption);
+      toast.success("Đã tạo Alt text (SEO) và chú thích bằng AI!");
+    } catch (err: any) {
+      console.error("Lỗi tạo Alt/Caption bằng AI:", err);
+      toast.error(
+        err?.response?.data?.error ||
+          err?.message ||
+          "Không thể phân tích hình ảnh bằng AI."
+      );
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
 
   // Trạng thái upload nhanh tại ô đầu tiên của danh sách ảnh
   const [quickUploading, setQuickUploading] = useState(false);
@@ -601,9 +637,23 @@ const R2ImagePicker: FC<Props> = ({
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
+            <button
+              type="button"
+              onClick={handleGenerateAiForActiveImage}
+              disabled={generatingAi}
+              className="px-2.5 py-1.5 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:text-purple-300 dark:hover:bg-purple-900/60 border border-purple-200 dark:border-purple-800 rounded-lg transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer disabled:opacity-50 w-full sm:w-auto"
+              title="Dùng Gemini AI phân tích hình ảnh để tạo Alt text (SEO) và Chú thích"
+            >
+              <FiZap
+                size={13}
+                className={generatingAi ? "animate-spin text-purple-600 dark:text-purple-300" : "text-purple-600 dark:text-purple-300"}
+              />
+              <span>{generatingAi ? "Đang tạo..." : "AI Alt & Caption"}</span>
+            </button>
             <input
               type="text"
               value={altText}
+              disabled={generatingAi}
               onChange={(e) => {
                 const val = e.target.value;
                 setAltText(val);
@@ -617,6 +667,7 @@ const R2ImagePicker: FC<Props> = ({
             <input
               type="text"
               value={caption}
+              disabled={generatingAi}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="Chú thích (Caption)..."
               className="text-xs px-2.5 py-1.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg w-full sm:w-40 focus:outline-none focus:ring-1 focus:ring-[#105d97]"
